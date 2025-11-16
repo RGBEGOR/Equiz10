@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>E‑ВИКТОРИНА ЛИДЕР! — FIXED</title>
+<meta name="description" content="Три команды с жёстко заданными картинками (img/...) и вопросами (в коде). Без импорта/загрузки. Горячие клавиши, счёт, fullscreen, экспорт CSV. Всё в одном файле." />
+<style>
+  :root{
+    --bg:#0f1b2b; --card:#13243a; --text:#eaf0f8; --muted:#9fb1cc; --gold:#d4af37; --accent:#49b6ff; --danger:#ff6174;
+    --shadow:0 18px 40px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu; color:var(--text); background:radial-gradient(1200px 800px at 15% -10%,rgba(73,182,255,.08),transparent 60%), radial-gradient(1000px 700px at 100% 10%,rgba(212,175,55,.06),transparent 60%), var(--bg);}  
+  .wrap{max-width:1200px; margin:0 auto; padding:20px 20px 64px}
+  header{position:sticky; top:0; background:linear-gradient(#0f1b2bf2,#0f1b2be6 60%,#0f1b2b00); backdrop-filter:saturate(1.1) blur(6px); z-index:5}
+  header .inner{display:flex; align-items:center; gap:16px; padding:14px 20px}
+  .title{font-weight:800; letter-spacing:.3px; font-size:20px}
+  .spacer{flex:1}
+  .btn{cursor:pointer; border:none; border-radius:14px; padding:10px 14px; background:#1b2b44; color:var(--text); box-shadow:0 6px 18px rgba(0,0,0,.25) inset, 0 0 0 1px #ffffff1a; display:inline-flex; align-items:center; gap:10px}
+  .btn:hover{transform:translateY(-1px)}
+  .btn.gold{background:linear-gradient(180deg,#ffe08a,#d4af37); color:#1a1406; box-shadow:0 10px 26px rgba(212,175,55,.35)}
+  .btn.ghost{background:transparent; box-shadow:0 0 0 1px #ffffff24}
+  .btn.small{padding:8px 10px; border-radius:10px; font-size:14px}
+  .btn.square{padding:10px; width:42px; height:42px; justify-content:center}
+
+  /* Grid for teams */
+  .teams{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:18px}
+  @media (max-width:1024px){ .teams{grid-template-columns:1fr} }
+  .team{position:relative; background:var(--card); border-radius:18px; overflow:hidden; box-shadow:var(--shadow)}
+  .team-header{display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid #ffffff14}
+  .team-header input.name{flex:1; background:#0e1828; color:var(--text); border:1px solid #ffffff1f; border-radius:10px; padding:8px 10px; font-weight:700}
+  .team-header .score{min-width:86px; text-align:right; font-weight:900; font-size:28px}
+
+  .media{position:relative; height:240px; background:#0b1626; display:grid; place-items:center}
+  .media img{width:100%; height:100%; object-fit:cover}
+  .media .overlayLabel{position:absolute; left:10px; top:10px; background:#0008; padding:6px 10px; border-radius:999px; font-size:13px}
+
+  .controls{display:flex; gap:10px; padding:10px 12px; border-top:1px solid #ffffff14; align-items:center}
+  .controls .btn.like{font-size:18px}
+  .controls .btn.minus{background:#1a2436;}
+  .controls kbd{background:#0008; border:1px solid #ffffff22; border-bottom-color:#000; padding:2px 6px; border-radius:6px; font-size:12px; color:#cfe3ff}
+  .controls .grow{flex:1}
+
+  .members{padding:10px 12px 14px; border-top:1px dotted #ffffff25}
+  .members summary{cursor:pointer; color:var(--muted)}
+  .members textarea{width:100%; min-height:78px; resize:vertical; background:#0e1828; color:var(--text); border:1px solid #ffffff1f; border-radius:10px; padding:10px; margin-top:8px}
+  .members .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .members .chip{background:#0e1828; border:1px solid #ffffff44; border-radius:12px; padding:8px 12px; font-weight:900; text-transform:uppercase; letter-spacing:.6px; box-shadow:inset 0 0 0 1px #0006}
+  .members .chip.big{font-size:18px}
+
+  /* Question block */
+  .question{margin-top:22px; background:linear-gradient(180deg,#162844,#0f1b2b); border:1px solid #ffffff18; border-radius:18px; box-shadow:var(--shadow)}
+  .question .q-view{padding:20px; font-size:24px; line-height:1.35; font-weight:800; letter-spacing:.2px; min-height:72px}
+  .question .q-empty{opacity:.6; font-weight:600}
+  .question .q-controls{display:flex; flex-wrap:wrap; gap:10px; padding:12px 14px; border-top:1px solid #ffffff14; align-items:center}
+  .q-meta{display:flex; gap:12px; align-items:center; color:var(--muted); font-size:13px; margin-left:auto}
+
+  /* Tiny progress bars under cards (visualize share of points) */
+  .share{display:grid; grid-template-columns:var(--a,0%) var(--b,0%) var(--c,0%); gap:6px; margin-top:16px}
+  .share span{height:8px; border-radius:8px}
+  .share .a{background:#49b6ff66}
+  .share .b{background:#ffd56a88}
+  .share .c{background:#ff6f9166}
+
+  /* Animations */
+  @keyframes pop{0%{transform:scale(1)} 50%{transform:scale(1.18)} 100%{transform:scale(1)}}
+  .pop{animation:pop 280ms ease}
+  @keyframes blink{0%,100%{opacity:1} 50%{opacity:.3}}
+  .blink{animation:blink 900ms ease-in-out 2}
+  @keyframes floatUp{from{transform:translateY(6px); opacity:0} to{transform:translateY(0); opacity:1}}
+  .fadeUp{animation:floatUp .45s ease both}
+
+  /* Toast */
+  .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#0b1626; border:1px solid #ffffff22; padding:10px 12px; border-radius:10px; color:#cfe3ff; box-shadow:var(--shadow); opacity:0; pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+  <header>
+    <div class="inner wrap">
+      <div class="title">😻 E‑ВИКТОРИНА ЛИДЕР! — FIXED</div>
+      <div class="spacer"></div>
+      <button class="btn small ghost" id="btnFullscreen" title="Полноэкранный режим (F)">⤢ Полноэкранный</button>
+      <button class="btn small gold" id="btnReset" title="Сбросить очки (Alt+R)">♻️ Сброс очков</button>
+      <button class="btn small" id="btnExport" title="Экспорт результатов (CSV)">⬇️ Экспорт CSV</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Teams grid -->
+    <section class="teams" id="teams"></section>
+
+    <!-- Share bars (visualize share of total points) -->
+    <div class="share" id="share" aria-hidden="true">
+      <span class="a"></span><span class="b"></span><span class="c"></span>
+    </div>
+
+    <!-- Question Block -->
+    <section class="question fadeUp">
+      <div class="q-view q-empty" id="qView">Здесь появится вопрос для обсуждения (вопросы заданы в массиве QUESTIONS в коде).</div>
+      <div class="q-controls">
+        <button class="btn ghost" id="btnPrevQ" title="Предыдущий вопрос (Shift+Space)">⟵ Назад</button>
+        <button class="btn" id="btnNextQ" title="Следующий вопрос (Space)">Дальше ⟶</button>
+        <div class="q-meta"><span id="qProgress">0 / 0</span></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  // =======================
+  // ⚙️ НАСТРОЙКИ ДЛЯ РЕДАКТОРА
+  // =======================
+  // Положите свои файлы картинок в папку ./img/ и укажите их имена ниже.
+  const IMAGES = [
+    'img/team1.png', // Команда 1
+    'img/team2.png', // Команда 2
+    'img/team3.png'  // Команда 3
+  ];
+
+  // Вставьте готовый список вопросов (каждый — отдельной строкой в массиве).
+const QUESTIONS = [
+  'Почему Бухара стала тесно связана с Россией?',
+  'Как торговля помогала Бухаре развиваться?',
+  'Кто управлял городами и районами в Бухарском эмирате?',
+  'Почему людям было тяжело из-за налогов?',
+  'Почему дехкане поднимали протесты в конце XIX века?',
+  'Что произошло в Балджуване в 1885 году?',
+  'Почему в Кулябе тоже начались волнения?',
+  'Почему ремёсла были важны для жизни Бухары?',
+  'Почему бухарские ковры и украшения ценились в других странах?',
+  'Как железная дорога изменила жизнь в эмирате?',
+  'Зачем построили станцию Новая Бухара (Каган)?',
+  'Почему в Бухаре открывались банки и фабрики?',
+  'Как телефонная связь помогала управлять страной?',
+  'Чему учили в традиционных школах и медресе?',
+  'Почему появились русско-туземные школы?',
+  'Как ремесленники зарабатывали на жизнь?',
+  'Почему торговля стала ещё активнее в конце XIX века?',
+  'Почему в Бухаре происходили изменения, но многое оставалось по-старому?',
+  'Что изменилось в Хиве после прихода России в 1873 году?',
+  'Почему хлопок стал главным товаром для Хивы и Бухары?'
+];
+  const LS_KEY = 'team-like-battle:fixed:v1';
+
+  // =======================
+  // ⛳ БАЗОВОЕ СОСТОЯНИЕ
+  // =======================
+  const el = s => document.querySelector(s);
+  const els = s => [...document.querySelectorAll(s)];
+
+  let state = {
+    teams: [
+      {name:'Команда 1', score:0, members:''},
+      {name:'Команда 2', score:0, members:''},
+      {name:'Команда 3', score:0, members:''},
+    ],
+    qIndex: QUESTIONS.length ? 0 : -1
+  };
+
+  // Load from localStorage (только имена/очки/участники)
+  try{
+    const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if(saved && saved.teams && saved.teams.length === 3){ state.teams = saved.teams; state.qIndex = Math.min(saved.qIndex ?? 0, Math.max(QUESTIONS.length-1, -1)); }
+  }catch(err){ console.warn('LS parse', err); }
+
+  function save(){ localStorage.setItem(LS_KEY, JSON.stringify({teams:state.teams, qIndex:state.qIndex})); }
+
+  // =======================
+  // 🧱 ПОСТРОЕНИЕ UI
+  // =======================
+  const teamsEl = el('#teams');
+  function buildTeams(){
+    teamsEl.innerHTML = '';
+    state.teams.forEach((t, i)=>{
+      const card = document.createElement('article');
+      card.className = 'team fadeUp';
+      card.innerHTML = `
+        <div class="team-header">
+          <input class="name" value="${escapeHtml(t.name)}" data-i="${i}" />
+          <div class="score" id="score-${i}">${t.score}</div>
+        </div>
+        <div class="media">
+          <img src="${IMAGES[i] || ''}" alt="Картинка команды ${i+1}">
+          <span class="overlayLabel">${escapeHtml(t.name)}</span>
+        </div>
+        <div class="controls">
+          <button class="btn like" data-like="${i}">👍 Лайк</button>
+          <button class="btn minus" data-minus="${i}" title="Минус очко">−1</button>
+          <div class="grow"></div>
+          <span class="hint">Горячие клавиши: <kbd>${i+1}</kbd> = +1</span>
+        </div>
+        <details class="members" ${t.members? 'open':''}>
+          <summary>👥 Участники команды ${i+1}</summary>
+          <textarea data-mem="${i}" placeholder="Имя 1, Имя 2, ... или каждый с новой строки">${escapeHtml(t.members)}</textarea>
+          <div class="chips" id="chips-${i}"></div>
+        </details>
+      `;
+      teamsEl.appendChild(card);
+    });
+  }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m])); }
+
+  function attachTeamHandlers(){
+    // Names
+    els('.team input.name').forEach(inp=>{
+      inp.addEventListener('input', ()=>{
+        const i = +inp.dataset.i; state.teams[i].name = inp.value; 
+        const label = inp.closest('.team').querySelector('.overlayLabel');
+        if(label) label.textContent = inp.value || `Команда ${i+1}`;
+        save();
+      });
+    });
+    // Like / minus
+    els('.team .btn.like').forEach(btn=>btn.addEventListener('click', ()=>{ const i = +btn.dataset.like; addPoint(i); }));
+    els('.team .btn.minus').forEach(btn=>btn.addEventListener('click', ()=>{ const i = +btn.dataset.minus; addPoint(i, -1); }));
+    // Members
+    els('.team textarea[data-mem]').forEach(area=>{
+      area.addEventListener('input', ()=>{ const i = +area.dataset.mem; state.teams[i].members = area.value; save(); renderChips(i); });
+      const i = +area.dataset.mem; renderChips(i);
+    });
+  }
+
+  function addPoint(i, delta=1){
+    if(delta<0 && state.teams[i].score<=0) return toast('Ниже нуля нельзя 🙂');
+    state.teams[i].score = Math.max(0, state.teams[i].score + delta);
+    save();
+    const sc = el(`#score-${i}`); if(sc){ sc.textContent = state.teams[i].score; sc.classList.add('pop'); setTimeout(()=>sc.classList.remove('pop'), 300); }
+    updateShare();
+  }
+
+  function updateShare(){
+    const total = state.teams.reduce((s,t)=>s+t.score,0) || 1;
+    const a = Math.round(state.teams[0].score/total*100);
+    const b = Math.round(state.teams[1].score/total*100);
+    const c = 100 - a - b;
+    const share = el('#share');
+    share.style.setProperty('--a', a+'%');
+    share.style.setProperty('--b', b+'%');
+    share.style.setProperty('--c', c+'%');
+  }
+
+  // =======================
+  // ❓ ВОПРОСЫ (жёстко из массива)
+  // =======================
+  const qView = el('#qView');
+  const qProgress = el('#qProgress');
+
+  function setQuestionByIndex(){
+    if(state.qIndex<0 || !QUESTIONS.length){ qView.textContent = 'Нет вопросов. Заполните массив QUESTIONS в коде.'; qView.classList.add('q-empty'); qProgress.textContent = '0 / 0'; return; }
+    qView.classList.remove('q-empty');
+    typeText(qView, QUESTIONS[state.qIndex]);
+    qProgress.textContent = (state.qIndex+1) + ' / ' + QUESTIONS.length;
+  }
+
+  function nextQ(dir=+1){
+    if(!QUESTIONS.length) return;
+    if(state.qIndex<0) state.qIndex = 0; else state.qIndex = (state.qIndex + dir + QUESTIONS.length) % QUESTIONS.length;
+    setQuestionByIndex(); save();
+  }
+
+  function typeText(node, text){
+    node.textContent = '';
+    let i=0; const id = setInterval(()=>{
+      node.textContent += text[i++];
+      if(i>=text.length) clearInterval(id);
+    }, Math.min(24, Math.max(12, 2600/(text.length+1))));
+  }
+
+  // =======================
+  // 🧰 ПРОЧЕЕ
+  // =======================
+  // Export CSV
+  function exportCSV(){
+    const rows = [
+      ['Team','Score','Members'],
+      ...state.teams.map(t=>[
+        t.name,
+        String(t.score),
+        (t.members||'').replace(/\n/g, '; ')
+      ])
+    ];
+    const csv = rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob(["\ufeff"+csv],{type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'results_like_battle.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  // Fullscreen
+  function toggleFS(){ if(!document.fullscreenElement){ document.documentElement.requestFullscreen().catch(()=>{}); } else { document.exitFullscreen().catch(()=>{}); } }
+
+  // Toast
+  let toastTimer = 0;
+  function toast(msg){ const t = el('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'), 1500); }
+
+  // =======================
+  // 🚀 ИНИЦИАЛИЗАЦИЯ
+  // =======================
+  buildTeams(); attachTeamHandlers(); updateShare(); setQuestionByIndex();
+
+  // Header buttons
+  el('#btnReset').onclick = ()=>{ state.teams.forEach(t=>t.score=0); save(); els('[id^=score-]').forEach((n,i)=>n.textContent=state.teams[i].score); updateShare(); toast('Очки обнулены'); };
+  el('#btnExport').onclick = exportCSV;
+  el('#btnFullscreen').onclick = toggleFS;
+
+  // Question controls
+  el('#btnNextQ').onclick = ()=> nextQ(+1);
+  el('#btnPrevQ').onclick = ()=> nextQ(-1);
+
+  // Hotkeys
+  document.addEventListener('keydown', (e)=>{
+    if(e.key==='1'){ addPoint(0); }
+    else if(e.key==='2'){ addPoint(1); }
+    else if(e.key==='3'){ addPoint(2); }
+    else if(e.code==='Space'){ if(document.activeElement.tagName!=='INPUT' && document.activeElement.tagName!=='TEXTAREA'){ e.preventDefault(); nextQ(+1); } }
+    else if(e.shiftKey && e.code==='Space'){ e.preventDefault(); nextQ(-1); }
+    else if(e.key.toLowerCase()==='f'){ toggleFS(); }
+    else if(e.altKey && (e.key==='r' || e.key==='к')){ el('#btnReset').click(); }
+  });
+
+  // Chips render
+  function renderChips(i){
+    const container = document.getElementById(`chips-${i}`);
+    if(!container) return;
+    const raw = (state.teams[i].members || '').split(/\n|,|;+/).map(s=>s.trim()).filter(Boolean);
+    container.innerHTML = raw.map(n=>`<span class="chip big">${escapeHtml(n)}</span>`).join('');
+  }
+</script>
+</body>
+</html>
+
